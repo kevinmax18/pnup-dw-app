@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Environment variables — JANGAN pernah di-commit!
+.env
+.env.local
+.env.production
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Build output
+dist/
+backend/db_pnup.sql 
+*.sql 

@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PNUP Data Warehouse — Dashboard PMB</title>
+  <style>
+    /* ── Reset & Variabel ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --pnup-blue:   #0d3b6e;
+      --pnup-gold:   #f5a623;
+      --accent:      #1a6fb0;
+      --bg:          #f0f4f8;
+      --card:        #ffffff;
+      --border:      #dde3ec;
+      --text:        #1e293b;
+      --muted:       #64748b;
+      --success:     #22c55e;
+      --danger:      #ef4444;
+      --radius:      10px;
+      --shadow:      0 2px 12px rgba(0,0,0,.08);
+      --transition:  .2s ease;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--pnup-blue);
+      color: #fff;
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,.3);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    header .logo {
+      width: 48px; height: 48px;
+      background: var(--pnup-gold);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1.1rem; color: var(--pnup-blue);
+      flex-shrink: 0;
+    }
+    header .title h1 { font-size: 1.2rem; line-height: 1.2; }
+    header .title p  { font-size: .8rem; opacity: .75; }
+    header .status-badge {
+      margin-left: auto;
+      display: flex; align-items: center; gap: .4rem;
+      font-size: .8rem;
+    }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #888; flex-shrink: 0;
+      transition: background var(--transition);
+    }
+    .dot.online  { background: var(--success); box-shadow: 0 0 6px var(--success); }
+    .dot.offline { background: var(--danger); }
+
+    /* ── Config Bar ── */
+    .config-bar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: .6rem 2rem;
+      display: flex; align-items: center; gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .config-bar label { font-size: .82rem; color: var(--muted); white-space: nowrap; }
+    .config-bar input {
+      padding: .35rem .65rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: .85rem;
+      width: 280px;
+    }
+    .config-bar input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .btn {
+      padding: .4rem 1rem;
+      border: none; border-radius: 6px;
+      font-size: .85rem; font-weight: 600;
+      cursor: pointer; transition: opacity var(--transition), transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { opacity: .88; }
+    .btn-sm { padding: .25rem .6rem; font-size: .78rem; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--bg); }
+
+    /* ── Layout ── */
+    .container { max-width: 1400px; margin: 0 auto; padding: 1.5rem 2rem; }
+
+    /* ── Stat Cards ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem; margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.2rem;
+      box-shadow: var(--shadow);
+    }
+    .stat-card .label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .stat-card .value { font-size: 2rem; font-weight: 700; color: var(--pnup-blue); line-height: 1.1; margin: .3rem 0; }
+    .stat-card .sub   { font-size: .75rem; color: var(--muted); }
+
+    /* ── Tab Nav ── */
+    .tabs {
+      display: flex; gap: .4rem;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 1.2rem;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: .6rem 1.2rem;
+      border: none; background: transparent;
+      font-size: .88rem; font-weight: 600;
+      color: var(--muted); cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: color var(--transition), border-color var(--transition);
+    }
+    .tab-btn:hover { color: var(--accent); }
+    .tab-btn.active { color: var(--pnup-blue); border-bottom-color: var(--pnup-gold); }
+
+    /* ── Panel ── */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Table Card ── */
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .table-card .toolbar {
+      padding: .85rem 1.2rem;
+      display: flex; align-items: center; gap: .7rem;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      background: #fafbfc;
+    }
+    .toolbar h3 { font-size: .95rem; color: var(--pnup-blue); margin-right: auto; }
+    .toolbar input, .toolbar select {
+      padding: .35rem .65rem;
+      border: 1px solid var(--border);
+      border-radius: 6px; font-size: .83rem;
+    }
+    .toolbar input:focus, .toolbar select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    thead th {
+      background: var(--pnup-blue); color: #fff;
+      padding: .65rem 1rem; text-align: left; font-size: .78rem;
+      letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background var(--transition); }
+    tbody tr:hover { background: #f0f6ff; }
+    tbody td { padding: .6rem 1rem; color: var(--text); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    tbody td .badge {
+      display: inline-block;
+      padding: .15rem .55rem; border-radius: 20px;
+      font-size: .72rem; font-weight: 600;
+    }
+    .badge-male   { background: #dbeafe; color: #1d4ed8; }
+    .badge-female { background: #fce7f3; color: #be185d; }
+    .badge-unk    { background: #f3f4f6; color: #6b7280; }
+    .badge-d3     { background: #d1fae5; color: #065f46; }
+    .badge-d4     { background: #fef3c7; color: #92400e; }
+
+    /* ── Pagination ── */
+    .pagination {
+      padding: .8rem 1.2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: .82rem; color: var(--muted);
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap; gap: .5rem;
+    }
+    .pag-btns { display: flex; gap: .3rem; }
+    .pag-btns button {
+      min-width: 32px; height: 32px; border: 1px solid var(--border);
+      background: var(--card); border-radius: 6px; font-size: .82rem;
+      cursor: pointer; transition: background var(--transition);
+    }
+    .pag-btns button:hover:not(:disabled) { background: var(--bg); }
+    .pag-btns button.active { background: var(--pnup-blue); color: #fff; border-color: var(--pnup-blue); }
+    .pag-btns button:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── Loading / Empty ── */
+    .state-box {
+      text-align: center; padding: 3rem;
+      color: var(--muted); font-size: .9rem;
+    }
+    .spinner {
+      width: 36px; height: 36px; border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%; animation: spin .7s linear infinite;
+      margin: 0 auto 1rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .cache-badge {
+      font-size: .7rem; padding: .1rem .4rem;
+      border-radius: 4px; font-weight: 600;
+      background: #f0fdf4; color: #16a34a;
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      background: #1e293b; color: #fff;
+      padding: .7rem 1.2rem; border-radius: 8px;
+      font-size: .85rem; z-index: 9999;
+      transform: translateY(80px); opacity: 0;
+      transition: transform .3s, opacity .3s;
+      pointer-events: none;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+
+    @media (max-width: 640px) {
+      .container { padding: 1rem; }
+      header { padding: .8rem 1rem; }
+      .config-bar { padding: .6rem 1rem; }
+      .config-bar input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo">PN</div>
+  <div class="title">
+    <h1>Data Warehouse PMB PNUP</h1>
+    <p>Politeknik Negeri Ujung Pandang — Dashboard Penerimaan Mahasiswa Baru</p>
+  </div>
+  <div class="status-badge">
+    <div class="dot" id="dot"></div>
+    <span id="status-text">Memeriksa...</span>
+  </div>
+</header>
+
+<!-- ── CONFIG BAR ── -->
+<div class="config-bar">
+  <label>URL API:</label>
+  <input type="text" id="apiUrl" value="http://localhost:3000" placeholder="https://pnup-api.onrender.com"/>
+  <button class="btn btn-primary" onclick="saveApiUrl()">Hubungkan</button>
+  <button class="btn btn-outline" onclick="checkHealth()">⟳ Cek Status</button>
+  <span id="last-check" style="font-size:.78rem;color:var(--muted)"></span>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="container">
+
+  <!-- Stat Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">Total Calon Mahasiswa</div>
+      <div class="value" id="st-cm">—</div>
+      <div class="sub">Data unik</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Laki-laki</div>
+      <div class="value" id="st-L" style="color:#1d4ed8">—</div>
+      <div class="sub">Pendaftar pria</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Perempuan</div>
+      <div class="value" id="st-P" style="color:#be185d">—</div>
+      <div class="sub">Pendaftar wanita</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Sekolah Asal</div>
+      <div class="value" id="st-sk">—</div>
+      <div class="sub">Total sekolah</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Program Studi</div>
+      <div class="value" id="st-pr">—</div>
+      <div class="sub">D3 & D4</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Wilayah Domisili</div>
+      <div class="value" id="st-lo">—</div>
+      <div class="sub">Kab/Kota</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('cm',this)">👤 Calon Mahasiswa</button>
+    <button class="tab-btn"        onclick="switchTab('sk',this)">🏫 Sekolah</button>
+    <button class="tab-btn"        onclick="switchTab('pr',this)">🎓 Program Studi</button>
+    <button class="tab-btn"        onclick="switchTab('lo',this)">📍 Lokasi</button>
+  </div>
+
+  <!-- ── TAB: Calon Mahasiswa ── -->
+  <div class="tab-panel active" id="tab-cm">
+    <div class="table-card">
+      <div class="toolbar">
+        <h3>dim_calon_mahasiswa</h3>
+        <input type="text" id="cm-search" placeholder="Cari nama..." style="width:180px"/>
+        <select id="cm-gender">
+          <option value="">Semua Gender</option>
+          <option value="L">Laki-laki</option>
+          <option value="P">Perempuan</option>
+        </select>
+        <select id="cm-limit">
+          <option value="10">10/hal</option>
+          <option value="20" selected>20/hal</option>
+          <option value="50">50/hal</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="loadCM(1)">Tampilkan</button>
+        <span class="cache-badge" id="cm-cache" style="display:none">● Cache</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>ID</th>
+              <th>Nama Siswa</th>
+              <th>Gender</th>
+              <th>Domisili</th>
+            </tr>
+          </thead>
+          <tbody id="cm-tbody"><tr><td colspan="5"><div class="state-box">Klik "Tampilkan" untuk memuat data.</div></td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="cm-pagination"></div>
+    </div>
+  </div>
+
+  <!-- ── TAB: Sekolah ── -->
+  <div class="tab-panel" id="tab-sk">
+    <div class="table-card">
+      <div class="toolbar">
+        <h3>dim_sekolah</h3>
+        <input type="text" id="sk-search" placeholder="Cari nama sekolah..." style="width:220px"/>
+        <select id="sk-limit">
+          <option value="20" selected>20/hal</option>
+          <option value="50">50/hal</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="loadSekolah(1)">Tampilkan</button>
+        <span class="cache-badge" id="sk-cache" style="display:none">● Cache</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>ID Sekolah</th><th>Nama Sekolah</th></tr></thead>
+          <tbody id="sk-tbody"><tr><td colspan="3"><div class="state-box">Klik "Tampilkan" untuk memuat data.</div></td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="sk-pagination"></div>
+    </div>
+  </div>
+
+  <!-- ── TAB: Program Studi ── -->
+  <div class="tab-panel" id="tab-pr">
+    <div class="table-card">
+      <div class="toolbar">
+        <h3>dim_prodi</h3>
+        <select id="pr-strata">
+          <option value="">Semua Strata</option>
+          <option value="D3">D3</option>
+          <option value="D4">D4</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="loadProdi()">Tampilkan</button>
+        <span class="cache-badge" id="pr-cache" style="display:none">● Cache</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>ID Prodi</th><th>Nama Program Studi</th><th>Strata</th><th>Jurusan</th></tr></thead>
+          <tbody id="pr-tbody"><tr><td colspan="5"><div class="state-box">Klik "Tampilkan" untuk memuat data.</div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: Lokasi ── -->
+  <div class="tab-panel" id="tab-lo">
+    <div class="table-card">
+      <div class="toolbar">
+        <h3>dim_lokasi</h3>
+        <input type="text" id="lo-search" placeholder="Cari kab/kota..." style="width:200px"/>
+        <select id="lo-limit">
+          <option value="30">30/hal</option>
+          <option value="50" selected>50/hal</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="loadLokasi(1)">Tampilkan</button>
+        <span class="cache-badge" id="lo-cache" style="display:none">● Cache</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>ID Lokasi</th><th>Kabupaten / Kota</th></tr></thead>
+          <tbody id="lo-tbody"><tr><td colspan="3"><div class="state-box">Klik "Tampilkan" untuk memuat data.</div></td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="lo-pagination"></div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────
+// CONFIG & UTILS
+// ─────────────────────────────────────────
+let API_BASE = localStorage.getItem('pnup_api_url') || 'http://localhost:3000';
+document.getElementById('apiUrl').value = API_BASE;
+
+function saveApiUrl() {
+  API_BASE = document.getElementById('apiUrl').value.trim().replace(/\/$/, '');
+  localStorage.setItem('pnup_api_url', API_BASE);
+  checkHealth();
+  toast('URL API disimpan. Memeriksa koneksi...');
+}
+
+async function apiFetch(path) {
+  const res = await fetch(API_BASE + path);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+function toast(msg, duration = 2800) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), duration);
+}
+
+function fmtNum(n) { return n != null ? Number(n).toLocaleString('id-ID') : '—'; }
+
+function loading(tbodyId, cols) {
+  document.getElementById(tbodyId).innerHTML =
+    `<tr><td colspan="${cols}"><div class="state-box"><div class="spinner"></div>Memuat data...</div></td></tr>`;
+}
+
+function empty(tbodyId, cols) {
+  document.getElementById(tbodyId).innerHTML =
+    `<tr><td colspan="${cols}"><div class="state-box">Tidak ada data ditemukan.</div></td></tr>`;
+}
+
+function showCache(id, cached) {
+  const el = document.getElementById(id);
+  if (cached) { el.style.display = 'inline-block'; } else { el.style.display = 'none'; }
+}
+
+// ─────────────────────────────────────────
+// HEALTH CHECK + STATISTIK
+// ─────────────────────────────────────────
+async function checkHealth() {
+  const dot = document.getElementById('dot');
+  const txt = document.getElementById('status-text');
+  const chk = document.getElementById('last-check');
+  dot.className = 'dot'; txt.textContent = 'Memeriksa...';
+  try {
+    const h = await apiFetch('/health');
+    dot.className = 'dot online';
+    txt.textContent = `Online (uptime ${h.uptime_seconds}s)`;
+    chk.textContent = `Cek: ${new Date().toLocaleTimeString('id-ID')}`;
+    loadStatistik();
+  } catch (e) {
+    dot.className = 'dot offline';
+    txt.textContent = 'Offline / Error';
+    chk.textContent = `Cek: ${new Date().toLocaleTimeString('id-ID')}`;
+    toast('⚠️ Tidak dapat terhubung ke API. Periksa URL & server.', 4000);
+  }
+}
+
+async function loadStatistik() {
+  try {
+    const r = await apiFetch('/api/statistik');
+    const s = r.data.ringkasan;
+    document.getElementById('st-cm').textContent = fmtNum(s.total_calon_mahasiswa);
+    document.getElementById('st-L' ).textContent = fmtNum(s.total_laki_laki);
+    document.getElementById('st-P' ).textContent = fmtNum(s.total_perempuan);
+    document.getElementById('st-sk').textContent = '—'; // diisi oleh loadSekolah
+    document.getElementById('st-pr').textContent = '—';
+    document.getElementById('st-lo').textContent = '—';
+  } catch(e) { /* silent */ }
+}
+
+// ─────────────────────────────────────────
+// TAB SWITCH
+// ─────────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn'  ).forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─────────────────────────────────────────
+// PAGINATION BUILDER
+// ─────────────────────────────────────────
+function buildPagination(containerId, currentPage, totalPages, onPage) {
+  const el = document.getElementById(containerId);
+  if (totalPages <= 1) { el.innerHTML = ''; return; }
+
+  const maxBtn = 5;
+  let start = Math.max(1, currentPage - 2);
+  let end   = Math.min(totalPages, start + maxBtn - 1);
+  if (end - start < maxBtn - 1) start = Math.max(1, end - maxBtn + 1);
+
+  let html = `<span>Halaman ${currentPage} dari ${totalPages}</span><div class="pag-btns">`;
+  html += `<button ${currentPage===1?'disabled':''} onclick="(${onPage})(1)">«</button>`;
+  html += `<button ${currentPage===1?'disabled':''} onclick="(${onPage})(${currentPage-1})">‹</button>`;
+  for (let i = start; i <= end; i++) {
+    html += `<button class="${i===currentPage?'active':''}" onclick="(${onPage})(${i})">${i}</button>`;
+  }
+  html += `<button ${currentPage===totalPages?'disabled':''} onclick="(${onPage})(${currentPage+1})">›</button>`;
+  html += `<button ${currentPage===totalPages?'disabled':''} onclick="(${onPage})(${totalPages})">»</button>`;
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+// ─────────────────────────────────────────
+// ENDPOINT 1: CALON MAHASISWA
+// ─────────────────────────────────────────
+async function loadCM(page = 1) {
+  const search = document.getElementById('cm-search').value.trim();
+  const gender = document.getElementById('cm-gender').value;
+  const limit  = document.getElementById('cm-limit').value;
+  loading('cm-tbody', 5);
+
+  try {
+    let url = `/api/calon-mahasiswa?page=${page}&limit=${limit}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    if (gender) url += `&gender=${gender}`;
+
+    const r = await apiFetch(url);
+    const { data, meta } = r;
+    showCache('cm-cache', meta.cached);
+
+    if (!data.length) { empty('cm-tbody', 5); return; }
+
+    const offset = (meta.page - 1) * meta.limit;
+    document.getElementById('cm-tbody').innerHTML = data.map((row, i) => {
+      const badgeClass = row.kode_gender === 'L' ? 'badge-male' : row.kode_gender === 'P' ? 'badge-female' : 'badge-unk';
+      return `<tr>
+        <td>${offset + i + 1}</td>
+        <td>${row.id_cm}</td>
+        <td title="${row.nama_siswa}">${row.nama_siswa || '—'}</td>
+        <td><span class="badge ${badgeClass}">${row.kode_gender} · ${row.jenis_kelamin}</span></td>
+        <td title="${row.domisili}">${row.domisili || '—'}</td>
+      </tr>`;
+    }).join('');
+
+    buildPagination('cm-pagination', meta.page, meta.total_pages, `(p)=>loadCM(p)`);
+    document.getElementById('st-cm').textContent = fmtNum(meta.total);
+  } catch(e) {
+    document.getElementById('cm-tbody').innerHTML =
+      `<tr><td colspan="5"><div class="state-box" style="color:var(--danger)">❌ Gagal: ${e.message}</div></td></tr>`;
+  }
+}
+
+// ─────────────────────────────────────────
+// ENDPOINT 2: SEKOLAH
+// ─────────────────────────────────────────
+async function loadSekolah(page = 1) {
+  const search = document.getElementById('sk-search').value.trim();
+  const limit  = document.getElementById('sk-limit').value;
+  loading('sk-tbody', 3);
+
+  try {
+    let url = `/api/sekolah?page=${page}&limit=${limit}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    const r = await apiFetch(url);
+    const { data, meta } = r;
+    showCache('sk-cache', meta.cached);
+
+    if (!data.length) { empty('sk-tbody', 3); return; }
+
+    const offset = (meta.page - 1) * meta.limit;
+    document.getElementById('sk-tbody').innerHTML = data.map((row, i) =>
+      `<tr>
+        <td>${offset + i + 1}</td>
+        <td>${row.id_sekolah}</td>
+        <td title="${row.nama_sekolah}">${row.nama_sekolah}</td>
+      </tr>`
+    ).join('');
+
+    buildPagination('sk-pagination', meta.page, meta.total_pages, `(p)=>loadSekolah(p)`);
+    document.getElementById('st-sk').textContent = fmtNum(meta.total);
+  } catch(e) {
+    document.getElementById('sk-tbody').innerHTML =
+      `<tr><td colspan="3"><div class="state-box" style="color:var(--danger)">❌ Gagal: ${e.message}</div></td></tr>`;
+  }
+}
+
+// ─────────────────────────────────────────
+// ENDPOINT 3: PRODI
+// ─────────────────────────────────────────
+async function loadProdi() {
+  const strata = document.getElementById('pr-strata').value;
+  loading('pr-tbody', 5);
+
+  try {
+    let url = '/api/prodi';
+    if (strata) url += `?strata=${strata}`;
+    const r = await apiFetch(url);
+    const { data, meta } = r;
+    showCache('pr-cache', meta.cached);
+
+    if (!data.length) { empty('pr-tbody', 5); return; }
+
+    document.getElementById('pr-tbody').innerHTML = data.map((row, i) => {
+      const bc = row.strata === 'D4' ? 'badge-d4' : 'badge-d3';
+      return `<tr>
+        <td>${i + 1}</td>
+        <td>${row.id_prodi}</td>
+        <td>${row.nama_prodi}</td>
+        <td><span class="badge ${bc}">${row.strata}</span></td>
+        <td>${row.nama_jurusan}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('st-pr').textContent = fmtNum(meta.total);
+  } catch(e) {
+    document.getElementById('pr-tbody').innerHTML =
+      `<tr><td colspan="5"><div class="state-box" style="color:var(--danger)">❌ Gagal: ${e.message}</div></td></tr>`;
+  }
+}
+
+// ─────────────────────────────────────────
+// ENDPOINT 4: LOKASI
+// ─────────────────────────────────────────
+async function loadLokasi(page = 1) {
+  const search = document.getElementById('lo-search').value.trim();
+  const limit  = document.getElementById('lo-limit').value;
+  loading('lo-tbody', 3);
+
+  try {
+    let url = `/api/lokasi?page=${page}&limit=${limit}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    const r = await apiFetch(url);
+    const { data, meta } = r;
+    showCache('lo-cache', meta.cached);
+
+    if (!data.length) { empty('lo-tbody', 3); return; }
+
+    const offset = (meta.page - 1) * meta.limit;
+    document.getElementById('lo-tbody').innerHTML = data.map((row, i) =>
+      `<tr>
+        <td>${offset + i + 1}</td>
+        <td>${row.id_lokasi}</td>
+        <td>${row.kabupaten_kota}</td>
+      </tr>`
+    ).join('');
+
+    buildPagination('lo-pagination', meta.page, meta.total_pages, `(p)=>loadLokasi(p)`);
+    document.getElementById('st-lo').textContent = fmtNum(meta.total);
+  } catch(e) {
+    document.getElementById('lo-tbody').innerHTML =
+      `<tr><td colspan="3"><div class="state-box" style="color:var(--danger)">❌ Gagal: ${e.message}</div></td></tr>`;
+  }
+}
+
+// ─────────────────────────────────────────
+// KEYBOARD SHORTCUTS
+// ─────────────────────────────────────────
+document.getElementById('cm-search').addEventListener('keydown', e => { if(e.key==='Enter') loadCM(1); });
+document.getElementById('sk-search').addEventListener('keydown', e => { if(e.key==='Enter') loadSekolah(1); });
+document.getElementById('lo-search').addEventListener('keydown', e => { if(e.key==='Enter') loadLokasi(1); });
+
+// ─────────────────────────────────────────
+// AUTO CHECK ON LOAD
+// ─────────────────────────────────────────
+checkHealth();
+</script>
+</body>
+</html>

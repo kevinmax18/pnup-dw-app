@@ -1,0 +1,47 @@
+# render.yaml — Konfigurasi deployment ke Render.com (free tier)
+# Dokumentasi: https://render.com/docs/blueprint-spec
+
+services:
+  # ── Backend API (Web Service) ──
+  - type: web
+    name: pnup-dw-api
+    env: node
+    region: singapore          # Paling dekat dengan Indonesia
+    plan: free                 # Free tier
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000            # Port default Render
+      # Isi variabel berikut di dashboard Render → Environment
+      # - key: DB_HOST
+      #   value: <host dari PlanetScale / Railway MySQL / Aiven>
+      # - key: DB_USER
+      #   value: <user>
+      # - key: DB_PASSWORD
+      #   value: <password>
+      # - key: DB_NAME
+      #   value: db_pnup
+      # - key: CACHE_TTL
+      #   value: "300"
+
+  # ── Frontend (Static Site) ──
+  - type: web
+    name: pnup-dw-frontend
+    env: static
+    region: singapore
+    plan: free
+    rootDir: frontend
+    buildCommand: ""            # Tidak perlu build (pure HTML)
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

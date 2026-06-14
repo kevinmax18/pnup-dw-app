@@ -49,8 +49,8 @@ const pool = mysql.createPool({
   password: process.env.DB_PASSWORD || "",
   database: process.env.DB_NAME || "db_pnup",
   waitForConnections: true,
-  connectionLimit: parseInt(process.env.DB_CONNECTION_LIMIT) || 10,
-  queueLimit: 0,
+  connectionLimit: parseInt(process.env.DB_CONNECTION_LIMIT) || 2,
+  queueLimit: 5,
   charset: "utf8mb4",
   // Penting untuk Railway/Render dengan SSL
   ...(process.env.NODE_ENV === "production" && process.env.DB_SSL === "true"

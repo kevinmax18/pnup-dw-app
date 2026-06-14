@@ -176,8 +176,8 @@ app.get("/api/calon-mahasiswa", async (req, res) => {
        JOIN dim_lokasi l ON cm.id_lokasi = l.id_lokasi
        ${whereSQL}
        ORDER BY cm.id_cm ASC
-       LIMIT ? OFFSET ?`,
-      [...params, limit, offset]
+       LIMIT ${limit} OFFSET ${offset}`,
+      params
     );
 
     sendSuccess(res, data, {
@@ -231,8 +231,8 @@ app.get("/api/sekolah", async (req, res) => {
        FROM dim_sekolah
        ${whereSQL}
        ORDER BY nama_sekolah ASC
-       LIMIT ? OFFSET ?`,
-      [...params, limit, offset]
+       LIMIT ${limit} OFFSET ${offset}`,
+      params
     );
 
     sendSuccess(res, data, { meta: { total, page, limit, total_pages: Math.ceil(total / limit), cached } });
@@ -324,8 +324,8 @@ app.get("/api/lokasi", async (req, res) => {
        FROM dim_lokasi
        ${whereSQL}
        ORDER BY kabupaten_kota ASC
-       LIMIT ? OFFSET ?`,
-      [...params, limit, offset]
+       LIMIT ${limit} OFFSET ${offset}`,
+      params
     );
 
     sendSuccess(res, data, { meta: { total, page, limit, total_pages: Math.ceil(total / limit), cached } });

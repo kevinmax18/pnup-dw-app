@@ -412,11 +412,16 @@ app.use((err, req, res, next) => {
 
 // ─────────────────────────────────────────────
 // START SERVER
+// Hanya jalan app.listen() jika BUKAN di Vercel
+// (Vercel memanggil module export sebagai handler)
 // ─────────────────────────────────────────────
-app.listen(PORT, () => {
-  console.log(`✅  PNUP DW API berjalan di http://localhost:${PORT}`);
-  console.log(`📦  Database : ${process.env.DB_NAME || "db_pnup"} @ ${process.env.DB_HOST || "localhost"}`);
-  console.log(`🗄️   Cache TTL : ${CACHE_TTL}s`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`✅  PNUP DW API berjalan di http://localhost:${PORT}`);
+    console.log(`📦  Database : ${process.env.DB_NAME || "db_pnup"} @ ${process.env.DB_HOST || "localhost"}`);
+    console.log(`🗄️   Cache TTL : ${CACHE_TTL}s`);
+  });
+}
 
+module.exports = app;
 module.exports = app;
